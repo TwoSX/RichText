@@ -10,6 +10,7 @@ import SwiftUI
 
 struct _TextView_AppKit: NSViewRepresentable {
     var content: TextContent
+    var isSelectable: Bool
     
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     
@@ -20,6 +21,7 @@ struct _TextView_AppKit: NSViewRepresentable {
         
         // Behavior
         textView.isEditable = false
+        textView.isSelectable = isSelectable
         textView.usesAdaptiveColorMappingForDarkAppearance = true
         
         // Sizing
@@ -41,6 +43,7 @@ struct _TextView_AppKit: NSViewRepresentable {
             textView,
             context: context
         )
+        textView.isSelectable = isSelectable
         textView._attributedString = content.attributedString(context: context)
     }
     

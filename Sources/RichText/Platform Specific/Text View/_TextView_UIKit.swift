@@ -10,6 +10,7 @@ import SwiftUI
 
 struct _TextView_UIKit: UIViewRepresentable {
     var content: TextContent
+    var isSelectable: Bool
     
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     
@@ -19,7 +20,7 @@ struct _TextView_UIKit: UIViewRepresentable {
         textView.delegate = context.coordinator
         
         textView.isEditable = false
-        textView.isSelectable = true
+        textView.isSelectable = isSelectable
         textView.isScrollEnabled = false
         
         textView.textContainer.lineFragmentPadding = .zero
@@ -34,6 +35,7 @@ struct _TextView_UIKit: UIViewRepresentable {
             textView,
             context: context
         )
+        textView.isSelectable = isSelectable
         textView._attributedString = content.attributedString(context: context)
     }
     

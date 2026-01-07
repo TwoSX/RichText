@@ -68,6 +68,10 @@ public struct TextView: View {
     @State private var attachments: [InlineHostingAttachment] = []
     @Environment(\.fontResolutionContext) private var fontResolutionContext
     
+    // MARK: - Properties
+    
+    private var isSelectable: Bool = true
+    
     /// Creates an instance with the given closure to build text content.
     ///
     /// - Parameter content: A ``TextContent`` that stores all fragments of the text.
@@ -97,15 +101,27 @@ public struct TextView: View {
     
     private var _textView: some View {
         #if canImport(AppKit)
-        _TextView_AppKit(content: content)
+        _TextView_AppKit(content: content, isSelectable: isSelectable)
         #elseif canImport(UIKit)
-        _TextView_UIKit(content: content)
+        _TextView_UIKit(content: content, isSelectable: isSelectable)
         #else
         ContentUnavailableView(
             "Content Not Available",
             systemImage: "exclamationmark.triangle"
         )
         #endif
+    }
+    
+    // MARK: - Modifiers
+    
+    /// Controls whether the user can select text within this view.
+    ///
+    /// - Parameter enabled: A Boolean value that determines whether text selection is enabled.
+    /// - Returns: A view that controls whether text selection is enabled.
+    public func textSelection(_ enabled: Bool) -> TextView {
+        var view = self
+        view.isSelectable = enabled
+        return view
     }
 }
 
