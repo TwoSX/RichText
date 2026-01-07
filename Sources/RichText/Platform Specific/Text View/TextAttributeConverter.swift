@@ -58,6 +58,12 @@ enum TextAttributeConverter {
                 paragraphStyle.maximumLineHeight = max
                 paragraphStyle.lineHeightMultiple = multiple
             }
+            
+            if let lineHeight = context.environment.richTextLineHeight {
+                paragraphStyle.minimumLineHeight = lineHeight
+                paragraphStyle.maximumLineHeight = lineHeight
+            }
+            
             convertedAttributes[.paragraphStyle] = paragraphStyle
             
             attributes.merge(AttributeContainer(convertedAttributes))

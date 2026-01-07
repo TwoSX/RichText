@@ -145,6 +145,47 @@ struct ColorfulGlobeIcon: View {
 
 ![](/Resources/dynamic-view.gif)
 
+### Advanced Configuration
+
+#### Text Selection
+
+You can control whether the text is selectable using `.textSelection(_:)`.
+
+```swift
+TextView {
+    "This text is selectable."
+}
+.textSelection(false) // Disable selection
+```
+
+#### Line Height
+
+You can specify a fixed line height for the entire text view.
+
+```swift
+TextView {
+    "This text has a fixed line height."
+}
+.richTextLineHeight(30)
+```
+
+#### Inline View Alignment
+
+When embedding custom views, you can control their vertical alignment relative to the text.
+
+```swift
+TextView {
+    "Baseline: "
+    InlineView(alignment: .baseline) { Circle().frame(width: 10, height: 10) }
+    
+    " Center: "
+    InlineView(alignment: .center) { Circle().frame(width: 10, height: 10) }
+    
+    " Bottom: "
+    InlineView(alignment: .bottom) { Circle().frame(width: 10, height: 10) }
+}
+```
+
 ## Troubleshooting
 
 #### SwiftUI `Font` is only reflected on OS 26+

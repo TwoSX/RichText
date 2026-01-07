@@ -49,6 +49,19 @@ public final class InlineHostingAttachment: NSTextAttachment, @unchecked Sendabl
     /// ```
     public var replacement: AttributedString?
     
+    /// The vertical alignment of the attachment relative to the text.
+    public enum VerticalAlignment: Int, Sendable, Codable {
+        /// Aligns the bottom of the attachment with the text baseline. (plus descent adjustment)
+        case baseline
+        /// Aligns the center of the attachment with the center of the text.
+        case center
+        /// Aligns the bottom of the attachment with the bottom of the text line.
+        case bottom
+    }
+    
+    /// The alignment of the view.
+    public var alignment: VerticalAlignment = .baseline
+    
     var state: State
     @Observable
     final class State {
@@ -73,7 +86,8 @@ public final class InlineHostingAttachment: NSTextAttachment, @unchecked Sendabl
     init<Content: View>(
         _ content: Content,
         id: AnyHashable? = nil,
-        replacement: AttributedString?
+        replacement: AttributedString?,
+        alignment: VerticalAlignment = .baseline
     ) {
         self.view = AnyView(content)
         if let id {
@@ -81,6 +95,7 @@ public final class InlineHostingAttachment: NSTextAttachment, @unchecked Sendabl
         } else {
             self.id = ViewIdentity.explicit(content) ?? AnyHashable(UUID())
         }
+        self.alignment = alignment
 
         #if canImport(AppKit)
         let hostingView = NSHostingView(rootView: view)
@@ -119,7 +134,17 @@ public final class InlineHostingAttachment: NSTextAttachment, @unchecked Sendabl
         
         var origin = CGPoint.zero
         if let font {
-            origin.y = _descentFactor(font) * state.size.height * -1
+            switch alignment {
+            case .baseline:
+                origin.y = _descentFactor(font) * state.size.height * -1
+            case .center:
+                let textMidY = (font.ascender + font.descender) / 2
+                origin.y = textMidY - (state.size.height / 2)
+            case .bottom:
+                // Align image bottom to font descender
+                origin.y = font.descender
+            }
+            
             ascender = state.size.height + origin.y
         }
         return CGRect(

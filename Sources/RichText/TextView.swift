@@ -230,6 +230,8 @@ extension TextView {
 
 // MARK: - Auxiliary
 
+// MARK: - Auxiliary
+
 fileprivate extension TextContent {
     var attachments: [InlineHostingAttachment] {
         fragments.compactMap { fragment in
@@ -266,5 +268,27 @@ extension AttributedString {
 
             return NSAttributedString(attributedString: result)
         }
+    }
+}
+
+// MARK: - Environment
+
+private struct RichTextLineHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+extension EnvironmentValues {
+    var richTextLineHeight: CGFloat? {
+        get { self[RichTextLineHeightKey.self] }
+        set { self[RichTextLineHeightKey.self] = newValue }
+    }
+}
+
+public extension View {
+    /// Sets the line height for rich text in this view.
+    ///
+    /// - Parameter height: The fixed height for each line.
+    func richTextLineHeight(_ height: CGFloat) -> some View {
+        environment(\.richTextLineHeight, height)
     }
 }

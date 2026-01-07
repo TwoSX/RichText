@@ -28,6 +28,8 @@ public struct InlineView<Content: View>: TextContentProviding {
     public var replacement: AttributedString?
     /// The identifier that associated with the view.
     public var id: AnyHashable?
+    /// The vertical alignment of the view.
+    public var alignment: InlineHostingAttachment.VerticalAlignment
     /// Embedding SwiftUI view.
     @ViewBuilder public var content: Content
 
@@ -35,27 +37,33 @@ public struct InlineView<Content: View>: TextContentProviding {
     ///
     /// - parameter id: A `Hashable` identifier associated to this view.
     /// - parameter replacement: An `AttributedString` serves as the replacement or `nil` if you don't want to create a replacement.
+    /// - parameter alignment: The vertical alignment of the view relative to the text. Default is `.baseline`.
     /// - parameter content: A view builder that builds the content of the view.
     public init(
         id: some Hashable,
         replacement: AttributedString? = nil,
+        alignment: InlineHostingAttachment.VerticalAlignment = .baseline,
         content: @escaping () -> Content
     ) {
         self.id = AnyHashable(id)
         self.replacement = replacement
+        self.alignment = alignment
         self.content = content()
     }
     
     /// Creates an instance with the given replacement `AttributedString`.
     ///
     /// - parameter replacement: An `AttributedString` serves as the replacement or `nil` if you don't want to create a replacement.
+    /// - parameter alignment: The vertical alignment of the view relative to the text. Default is `.baseline`.
     /// - parameter content: A view builder that builds the content of the view.
     public init(
         replacement: AttributedString? = nil,
+        alignment: InlineHostingAttachment.VerticalAlignment = .baseline,
         content: @escaping () -> Content
     ) {
         self.id = nil
         self.replacement = replacement
+        self.alignment = alignment
         self.content = content()
     }
 
@@ -65,7 +73,8 @@ public struct InlineView<Content: View>: TextContentProviding {
                 InlineHostingAttachment(
                     content,
                     id: id,
-                    replacement: replacement
+                    replacement: replacement,
+                    alignment: alignment
                 )
             )
         )
@@ -79,10 +88,12 @@ extension InlineView {
     /// If you want to use plain string as replacement, use ``init(string:content:)``.
     ///
     /// - parameter replacement: An `String` value that will be parsed as markdown and converted into `AttributedString`, or `nil` if you don't want to create a replacement.
+    /// - parameter alignment: The vertical alignment of the view relative to the text. Default is `.baseline`.
     /// - parameter content: A view builder that builds the content of the view.
     /// - SeeAlso: ``init(string:content:)``
     public init(
         _ replacement: String? = nil,
+        alignment: InlineHostingAttachment.VerticalAlignment = .baseline,
         @ViewBuilder content: @escaping () -> Content
     ) {
         var attributedString: AttributedString?
@@ -101,15 +112,17 @@ extension InlineView {
             }
         }
         
-        self.init(replacement: attributedString, content: content)
+        self.init(replacement: attributedString, alignment: alignment, content: content)
     }
     
     /// Creates an instance with the given string.
     ///
     /// - parameter replacement: An `String` serves as the replacement, or `nil` if you don't want to create a replacement.
+    /// - parameter alignment: The vertical alignment of the view relative to the text. Default is `.baseline`.
     /// - parameter content: A view builder that builds the content of the view.
     public init(
         string: String? = nil,
+        alignment: InlineHostingAttachment.VerticalAlignment = .baseline,
         @ViewBuilder content: @escaping () -> Content
     ) {
         let replacement: AttributedString? = if let string {
@@ -117,6 +130,6 @@ extension InlineView {
         } else {
             nil
         }
-        self.init(replacement: replacement, content: content)
+        self.init(replacement: replacement, alignment: alignment, content: content)
     }
 }
