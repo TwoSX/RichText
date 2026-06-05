@@ -39,8 +39,8 @@ public struct InlineView<Content: View>: TextContentProviding {
     /// - parameter replacement: An `AttributedString` serves as the replacement or `nil` if you don't want to create a replacement.
     /// - parameter alignment: The vertical alignment of the view relative to the text. Default is `.baseline`.
     /// - parameter content: A view builder that builds the content of the view.
-    public init(
-        id: some Hashable,
+    public init<ID: Hashable>(
+        id: ID,
         replacement: AttributedString? = nil,
         alignment: InlineHostingAttachment.VerticalAlignment = .baseline,
         content: @escaping () -> Content
@@ -82,8 +82,7 @@ public struct InlineView<Content: View>: TextContentProviding {
 }
 
 extension InlineView {
-    /// Creates an instance with the given string.
-    /// Parsing it as markdown first, or fallback to plain sring.
+    /// Creates an instance with the given string and parses it as Markdown, or falls back to a plain string.
     ///
     /// If you want to use plain string as replacement, use ``init(string:content:)``.
     ///

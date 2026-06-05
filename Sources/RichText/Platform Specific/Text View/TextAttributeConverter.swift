@@ -5,6 +5,7 @@
 //  Created by Yanan Li on 2025/10/11.
 //
 
+import CoreText
 import SwiftUI
 
 #if canImport(AppKit)
@@ -27,46 +28,44 @@ enum TextAttributeConverter {
         
         for run in attributedString.runs {
             var attributes = run.attributes
-            var convertedAttributes: [NSAttributedString.Key : Any] = [:]
             
-            convertedAttributes[.font] = if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *) {
+            let font: PlatformFont? = if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *) {
                 (context.environment.font ?? .default)
                     .resolve(in: context.environment.fontResolutionContext)
                     .ctFont as PlatformFont
             } else {
                 context.environment.fallbackPlatformFont
             }
+            if let font {
+                attributes.merge(AttributeContainer([.font : font]))
+            }
             
-            let paragraphStyle = NSMutableParagraphStyle()
-            paragraphStyle.alignment = NSTextAlignment(
-                context.environment.multilineTextAlignment,
-                layoutDirection: context.environment.layoutDirection
-            )
-            paragraphStyle.lineSpacing = context.environment.lineSpacing
-            paragraphStyle.allowsDefaultTighteningForTruncation = context.environment.allowsTightening
-            paragraphStyle.baseWritingDirection = NSWritingDirection(context.environment.layoutDirection)
-            paragraphStyle.lineBreakMode = NSLineBreakMode(
-                context.environment.truncationMode,
-                lineLimit: context.environment.lineLimit
-            )
-            if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *),
-               let lineHeight = context.environment.lineHeight {
-                let (min, max, multiple) = lineHeight._lineSetting(
-                    font: convertedAttributes[.font] as? PlatformFont
+            attributes.mergeParagraphStyle(mergePolicy: .keepCurrent) { paragraphStyle in
+                paragraphStyle.alignment = NSTextAlignment(
+                    context.environment.multilineTextAlignment,
+                    layoutDirection: context.environment.layoutDirection
                 )
-                paragraphStyle.minimumLineHeight = min
-                paragraphStyle.maximumLineHeight = max
-                paragraphStyle.lineHeightMultiple = multiple
+                paragraphStyle.lineSpacing = context.environment.lineSpacing
+                paragraphStyle.allowsDefaultTighteningForTruncation = context.environment.allowsTightening
+                paragraphStyle.baseWritingDirection = NSWritingDirection(context.environment.layoutDirection)
+                paragraphStyle.lineBreakMode = NSLineBreakMode(
+                    context.environment.truncationMode,
+                    lineLimit: context.environment.lineLimit
+                )
+                if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *),
+                   let lineHeight = context.environment.lineHeight {
+                    let (min, max, multiple) = lineHeight._lineSetting(font: font)
+                    paragraphStyle.minimumLineHeight = min
+                    paragraphStyle.maximumLineHeight = max
+                    paragraphStyle.lineHeightMultiple = multiple
+                }
+                if let lineHeight = context.environment.richTextLineHeight {
+                    paragraphStyle.minimumLineHeight = lineHeight
+                    paragraphStyle.maximumLineHeight = lineHeight
+                    paragraphStyle.lineHeightMultiple = 0
+                }
             }
             
-            if let lineHeight = context.environment.richTextLineHeight {
-                paragraphStyle.minimumLineHeight = lineHeight
-                paragraphStyle.maximumLineHeight = lineHeight
-            }
-            
-            convertedAttributes[.paragraphStyle] = paragraphStyle
-            
-            attributes.merge(AttributeContainer(convertedAttributes))
             attributedString[run.range].setAttributes(attributes)
         }
         
@@ -110,24 +109,53 @@ enum TextAttributeConverter {
             convertedAttributes[.tracking] = swiftUIAttributes.tracking
             convertedAttributes[.baselineOffset] = swiftUIAttributes.baselineOffset
             
-            if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *),
-               let lineHeight = swiftUIAttributes.lineHeight {
-                let paragraphStyle = (attributes.paragraphStyle as? NSMutableParagraphStyle) ?? NSMutableParagraphStyle()
-                
-                let (min, max, multiple) = lineHeight._lineSetting(
-                    font: convertedAttributes[.font] as? PlatformFont
-                )
-                paragraphStyle.minimumLineHeight = min
-                paragraphStyle.maximumLineHeight = max
-                paragraphStyle.lineHeightMultiple = multiple
-                
-                convertedAttributes[.paragraphStyle] = paragraphStyle
-            }
-            
             attributes.merge(
                 AttributeContainer(convertedAttributes)
             )
+            if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, *),
+               let lineHeight = swiftUIAttributes.lineHeight {
+                attributes.mergeParagraphStyle(mergePolicy: .keepCurrent) { paragraphStyle in
+                    let (min, max, multiple) = lineHeight._lineSetting(
+                        font: convertedAttributes[.font] as? PlatformFont
+                    )
+                    paragraphStyle.minimumLineHeight = min
+                    paragraphStyle.maximumLineHeight = max
+                    paragraphStyle.lineHeightMultiple = multiple
+                }
+            }
+            
             attributedString[run.range].setAttributes(attributes)
+        }
+        
+        return attributedString
+    }
+    
+    static func resolveInlinePresentationIntent(
+        in attributedString: AttributedString
+    ) -> AttributedString {
+        var attributedString = attributedString
+        
+        for run in attributedString.runs {
+            let intent = run.attributes.inlinePresentationIntent
+            guard let intent else { continue }
+            
+            var attributes = AttributeContainer()
+            if intent.contains(.strikethrough) {
+                #if canImport(AppKit)
+                attributes.appKit.strikethroughStyle = .single
+                #elseif canImport(UIKit)
+                attributes.uiKit.strikethroughStyle = .single
+                #endif
+            }
+            
+            #if canImport(UIKit)
+            if let font = run.uiKit.font {
+                let ctFont: CTFont = font
+                attributes.uiKit.font = ctFont.applyingInlinePresentationIntent(intent)
+            }
+            #endif
+            
+            attributedString[run.range].mergeAttributes(attributes)
         }
         
         return attributedString
@@ -168,6 +196,47 @@ enum TextAttributeConverter {
 }
 
 // MARK: - Auxiliary
+
+fileprivate extension CTFont {
+    func applyingInlinePresentationIntent(_ intent: InlinePresentationIntent) -> CTFont {
+        var symbolicTraits: [CTFontSymbolicTraits] = []
+        
+        if intent.contains(.code) {
+            symbolicTraits.append(.traitMonoSpace)
+        }
+        if intent.contains(.stronglyEmphasized) {
+            symbolicTraits.append(.traitBold)
+        }
+        if intent.contains(.emphasized) {
+            symbolicTraits.append(.traitItalic)
+        }
+        
+        var resolvedFont = CTFontCreateCopyWithAttributes(
+            self,
+            0, // keep size
+            nil, // no transform
+            nil // same descriptor
+        )
+        for trait in symbolicTraits {
+            let existingTraits = CTFontGetSymbolicTraits(resolvedFont)
+            guard !existingTraits.contains(trait) else { continue }
+            
+            guard let updatedFont = CTFontCreateCopyWithSymbolicTraits(
+                resolvedFont,
+                0,
+                nil,
+                existingTraits.union(trait),
+                trait
+            ) else {
+                continue
+            }
+            
+            resolvedFont = updatedFont
+        }
+        
+        return resolvedFont
+    }
+}
 
 fileprivate extension NSLineBreakMode {
     init(_ truncationMode: Text.TruncationMode, lineLimit: Int?) {

@@ -12,9 +12,9 @@ import SwiftUI
 /// ``TextContent`` is typically produced by the ``TextContentBuilder`` result
 /// builder. You can also construct an instance manually to compose fragments or
 /// concatenate multiple values.
-public struct TextContent: Hashable {
+public struct TextContent {
     /// An individual piece of content that can be stored inside ``TextContent``.
-    public enum Fragment: Hashable {
+    public enum Fragment {
         /// A plain string fragment.
         case string(String)
         /// An attributed string fragment.
@@ -23,15 +23,17 @@ public struct TextContent: Hashable {
         case view(InlineHostingAttachment)
         
         @MainActor
-        func asAttributedString() -> AttributedString {
+        public func asAttributedString() -> AttributedString {
             switch self {
                 case .string(let string):
                     return AttributedString(string)
                 case .attributedString(let attributedString):
                     return attributedString
                 case .view(let attachment):
-                    let container = AttributeContainer()
-                        .inlineHostingAttachment(attachment)
+                    let container = try! AttributeContainer(
+                        [.inlineHostingAttachment : attachment],
+                        including: \.richText
+                    )
                     return AttributedString("\u{FFFC}", attributes: container)
             }
         }
@@ -43,6 +45,10 @@ public struct TextContent: Hashable {
     /// Creates an instance from a variadic list of fragments.
     public init(_ fragments: Fragment...) {
         self.fragments = fragments
+    }
+    
+    public init(@TextContentBuilder fragments: () -> TextContent) {
+        self = fragments()
     }
     
     /// Creates an instance from an array of fragments.
@@ -84,6 +90,8 @@ public struct TextContent: Hashable {
             attributedString,
             context: context
         )
+        
+        attributedString = TextAttributeConverter.resolveInlinePresentationIntent(in: attributedString)
         
         return attributedString
     }
