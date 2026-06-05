@@ -50,7 +50,7 @@ public struct InlineView<Content: View>: TextContentProviding {
         self.alignment = alignment
         self.content = content()
     }
-    
+
     /// Creates an instance with the given replacement `AttributedString`.
     ///
     /// - parameter replacement: An `AttributedString` serves as the replacement or `nil` if you don't want to create a replacement.
@@ -65,6 +65,17 @@ public struct InlineView<Content: View>: TextContentProviding {
         self.replacement = replacement
         self.alignment = alignment
         self.content = content()
+    }
+
+    /// Creates an instance with the given vertical alignment and no replacement text.
+    ///
+    /// - parameter alignment: The vertical alignment of the view relative to the text. Default is `.baseline`.
+    /// - parameter content: A view builder that builds the content of the view.
+    public init(
+        alignment: InlineHostingAttachment.VerticalAlignment = .baseline,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.init(replacement: nil, alignment: alignment, content: content)
     }
 
     public var textContent: TextContent {
